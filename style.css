@@ -1,0 +1,331 @@
+:root {
+    /* Базовые размеры для мобильных */
+    --game-width-mobile: 95vw;
+    --game-height-mobile: 250px;
+    --runner-height-mobile: 90px;  /* Увеличенный размер */
+    --runner-width-mobile: 45px;   
+    --object-size-mobile: 25px;
+
+    /* Базовые размеры для ПК */
+    --game-width-desktop: 100vw; 
+    --game-height-desktop: 80vh; 
+    --runner-height-desktop: 240px; /* Увеличенный размер (в 3 раза) */
+    --runner-width-desktop: 120px;  
+    --object-size-desktop: 60px; 
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #e0e0e0;
+    overflow: hidden; 
+}
+
+/* Общий контейнер */
+.game-container {
+    width: var(--game-width-mobile);
+    height: var(--game-height-mobile);
+    margin: 0 auto; 
+    position: relative;
+    overflow: hidden;
+    border: 3px solid #333;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    background-color: #f0f0f0; 
+}
+
+/* Движущийся фон (Офис) */
+.background-office {
+    width: 200%; 
+    height: 100%;
+    position: absolute;
+    bottom: 0;
+    background: url('office_bg_v2.png') repeat-x bottom; 
+    background-size: auto 100%; 
+    animation: backgroundMove 10s linear infinite;
+}
+
+@keyframes backgroundMove {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(-50%, 0); } 
+}
+
+.background-office.paused {
+    animation-play-state: paused;
+}
+
+/* Анимация бега для ПК (4 кадра, общая ширина 480px) */
+@keyframes run-animation {
+    100% {
+        /* Общая ширина спрайт-листа на ПК (4 * 120px) = 480px */
+        background-position: -480px 0; 
+    }
+}
+
+/* Анимация бега для мобильных (4 кадра, общая ширина 180px) */
+@keyframes run-animation-mobile {
+    100% {
+        /* Общая ширина спрайт-листа на моб. (4 * 45px) = 180px */
+        background-position: -180px 0; 
+    }
+}
+
+/* Персонаж (бегущий работник) */
+.runner {
+    width: var(--runner-width-mobile);
+    height: var(--runner-height-mobile);
+    position: absolute;
+    bottom: 0;
+    left: 10%; 
+    z-index: 10;
+    
+    /* НАСТРОЙКИ АНИМАЦИИ ПО УМОЛЧАНИЮ (МОБИЛЬНЫЙ РЕЖИМ) */
+    background: url('boy_run_sheet.png') no-repeat left bottom; 
+    background-size: 180px 90px; /* Ширина 4 кадра * 45px = 180px, Высота 90px */
+    animation: run-animation-mobile 0.4s steps(4) infinite;
+    
+    image-rendering: pixelated; 
+    transition: transform 0.2s; 
+}
+
+/* Анимация "падения" после неправильного ответа */
+.runner.stumbled {
+    animation: stumble 0.5s ease-out;
+}
+
+@keyframes stumble {
+    0% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(calc(var(--runner-height-desktop) * 0.2)) rotate(45deg); } 
+    100% { transform: translateY(0) rotate(0deg); }
+}
+
+/* Падающие объекты (Книги/Кирпичи) */
+.falling-object {
+    position: absolute;
+    width: var(--object-size-mobile);
+    height: var(--object-size-mobile);
+    top: -50px;
+    left: 0;
+    z-index: 5;
+    image-rendering: pixelated;
+    transition: transform 0.3s ease-out; 
+}
+
+.falling-object.book {
+    background: url('book_good.png') no-repeat center center;
+    background-size: contain;
+}
+
+.falling-object.brick {
+    background: url('brick_bad.png') no-repeat center center;
+    background-size: contain;
+}
+
+/* Класс для зависших объектов во время квиза */
+.falling-object.paused-fall {
+    animation-play-state: paused !important; 
+    transform: translateY(0); 
+}
+
+/* Анимация "сбора" книги в стопку */
+@keyframes flyToScore {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0.2); 
+    }
+}
+
+.falling-object.flying {
+    animation: flyToScore 1s ease-in-out forwards;
+}
+
+
+/* Анимация "падения на землю" */
+@keyframes fallToGround {
+    0% {
+        opacity: 1;
+        transform: translateY(0) rotate(0deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(calc(var(--game-height-desktop) - var(--object-size-desktop) / 2)) rotate(180deg) scale(0.8); 
+    }
+}
+
+.falling-object.falling-bad {
+    animation: fallToGround 0.8s ease-in forwards;
+}
+
+
+/* Квиз-Панель */
+.quiz-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    border: 2px solid #0056b3;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: none; 
+    max-width: 90%; 
+    box-sizing: border-box;
+    border-radius: 8px;
+}
+
+.quiz-container.active {
+    display: block;
+}
+
+.question-text {
+    margin-bottom: 20px;
+    font-size: 1.1em;
+    line-height: 1.4;
+    color: #333;
+}
+
+.answers-container {
+    display: flex;
+    flex-direction: column; 
+    gap: 10px; 
+}
+
+.answers-container button {
+    margin: 0; 
+    padding: 12px 25px;
+    cursor: pointer;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    transition: background-color 0.3s, transform 0.1s;
+    font-size: 1em;
+    font-weight: bold;
+}
+
+/* Панель статуса */
+.status-panel {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    z-index: 15;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: bold;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background-color: rgba(255,255,255,0.7);
+    padding: 8px 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.score-display {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.book-stack {
+    width: 30px;
+    height: 30px;
+    background: url('book_good.png') no-repeat center center; 
+    background-size: contain;
+    position: relative;
+    margin-right: 5px;
+}
+
+.score-count {
+    font-size: 1.4em;
+    color: #007bff;
+}
+
+/* Мобильные контроллеры */
+.mobile-controls {
+    display: none; 
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+}
+
+.mobile-start-btn {
+    padding: 15px 30px;
+    font-size: 1.2em;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    transition: background-color 0.3s, transform 0.1s;
+}
+
+.mobile-start-btn:active {
+    transform: translateY(2px);
+}
+
+/* Медиа-запросы для мобильных устройств */
+@media (max-width: 768px) {
+    .game-container {
+        width: var(--game-width-mobile);
+        height: var(--game-height-mobile);
+        border-width: 2px;
+    }
+
+    .runner {
+        width: var(--runner-width-mobile);
+        height: var(--runner-height-mobile);
+    }
+
+    .falling-object {
+        width: var(--object-size-mobile);
+        height: var(--object-size-mobile);
+    }
+    
+    .mobile-controls {
+        display: block; 
+    }
+    
+    /* Скрываем кнопки ответов на мобильных, пока квиз не активен */
+    .answers-container {
+        display: none;
+    }
+    .quiz-container.active .answers-container {
+        display: flex; 
+    }
+}
+
+/* Медиа-запросы для ПК/ноутбуков (Во весь экран) */
+@media (min-width: 769px) {
+    .game-container {
+        width: var(--game-width-desktop);
+        height: var(--game-height-desktop);
+    }
+
+    .runner {
+        width: var(--runner-width-desktop);  /* 120px */
+        height: var(--runner-height-desktop); /* 240px */
+        
+        /* !!! Настройки анимации для ПК !!! */
+        background-size: 480px 240px; /* Ширина 4 кадра * 120px = 480px */
+        animation: run-animation 0.4s steps(4) infinite; /* 4 кадра в 0.4 секунды */
+    }
+
+    .falling-object {
+        width: var(--object-size-desktop);
+        height: var(--object-size-desktop);
+    }
+}
